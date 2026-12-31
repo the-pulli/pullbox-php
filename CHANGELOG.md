@@ -2,6 +2,13 @@
 
 All notable changes to `pullbox` will be documented in this file
 
+## v3.0.1 - 2026-12-31
+
+### Security
+
+- Values that go into AppleScript as keywords, not as quoted text, are checked: property keys of `createRecordWith()` and `make()`, `$comparison` of `search()`, `$toType` of `convert()`, `$style` of the summarize methods, `$trigger` of `performSmartRule()`, `$type` of `make()`. Anything but letters, digits and single spaces throws `InvalidArgumentException`; such a value could add statements to the script.
+- The icon of a dialog is one of `stop`, `note`, `caution`, `0`, `1`, `2`.
+
 ## v3.0.0 - 2026-04-16
 
 ### DEVONthink 4 compatibility
