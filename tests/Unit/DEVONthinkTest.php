@@ -1105,3 +1105,36 @@ it('wraps all scripts with the standard AppleScript intro and tell block', funct
         ->toContain('tell application id "DNtp"')
         ->toContain('end tell');
 });
+
+// =========================================================================
+// Keyword positions
+// =========================================================================
+
+it('refuses values that would add statements in a keyword position', function (Closure $call) {
+    expect($call)->toThrow(InvalidArgumentException::class);
+    expect(DEVONthink::lastScript())->toBeNull();
+})->with([
+    'search comparison' => [fn () => DEVONthink::search('query', null, "fuzzy\ndo shell script \"id\"")],
+    'convert type' => [fn () => DEVONthink::convert('record-uuid', "rich\ndo shell script \"id\"")],
+    'convert type with quotes' => [fn () => DEVONthink::convert('record-uuid', 'rich" & (do shell script "id") & "')],
+    'summary style of a text' => [fn () => DEVONthink::summarizeText('Text', "brief\ndo shell script \"id\"")],
+    'summary style of records' => [fn () => DEVONthink::summarizeContentsOf(['uuid-1'], SummaryType::Rich, 'brief)')],
+    'smart rule trigger' => [fn () => DEVONthink::performSmartRule('My Rule', null, "on demand\ndo shell script \"id\"")],
+    'make class' => [fn () => DEVONthink::make("document\ndo shell script \"id\"")],
+    'make property name' => [fn () => DEVONthink::make('document', ["name:\"x\"}\ndo shell script \"id\"\n{a" => 'b'])],
+    'createRecordWith property name' => [fn () => DEVONthink::createRecordWith(['name:"x", URL' => 'b'])],
+    'empty keyword' => [fn () => DEVONthink::convert('record-uuid', '')],
+]);
+
+it('accepts the keywords DEVONthink uses', function (string $keyword) {
+    DEVONthink::convert('record-uuid', $keyword);
+
+    expect(DEVONthink::lastScript())->toContain("convert record theRecord to $keyword");
+})->with(['PDF document', 'rich text', 'markdown', 'HTML', 'single page PDF document', 'bookmark']);
+
+it('accepts property names with spaces', function () {
+    DEVONthink::createRecordWith(['name' => 'Test', 'MIME type' => 'text/plain', 'rich text' => 'x', 'URL' => 'https://example.com']);
+
+    expect(DEVONthink::lastScript())
+        ->toContain('{name:"Test", MIME type:"text/plain", rich text:"x", URL:"https://example.com"}');
+});

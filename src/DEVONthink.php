@@ -42,6 +42,14 @@ class DEVONthink
         return AppleScript::escapeString($value);
     }
 
+    /**
+     * @throws \InvalidArgumentException
+     */
+    private static function keyword(string $value, string $what): string
+    {
+        return AppleScript::keyword($value, $what);
+    }
+
     private static function script(string $body): string
     {
         $intro = AppleScript::intro();
@@ -121,7 +129,7 @@ class DEVONthink
     {
         $parts = [];
         foreach ($properties as $key => $value) {
-            $key = static::escape($key);
+            $key = static::keyword((string) $key, 'property name');
             if ($value instanceof RecordType) {
                 $parts[] = sprintf('%s:%s', $key, $value->value);
             } elseif (is_bool($value)) {
@@ -483,7 +491,7 @@ class DEVONthink
     {
         $escaped = static::escape($query);
         $in = $inGroupUuid !== null ? sprintf(' in (%s)', static::recordRef($inGroupUuid)) : '';
-        $comp = $comparison !== null ? sprintf(' comparison %s', $comparison) : '';
+        $comp = $comparison !== null ? sprintf(' comparison %s', static::keyword($comparison, 'comparison')) : '';
         $exclude = $excludeSubgroups ? ' exclude subgroups true' : '';
 
         return static::captureList(<<<APPLESCRIPT
@@ -863,6 +871,7 @@ class DEVONthink
     public static function convert(string $uuid, string $toType, ?string $groupUuid = null): ?string
     {
         $ref = static::recordRef($uuid);
+        $toType = static::keyword($toType, 'record type');
         $in = $groupUuid !== null ? sprintf(' in (%s)', static::recordRef($groupUuid)) : '';
 
         return static::capture(<<<APPLESCRIPT
@@ -1150,7 +1159,7 @@ class DEVONthink
     public static function summarizeText(string $text, ?string $style = null): string
     {
         $escaped = static::escape($text);
-        $asPart = $style !== null ? sprintf(' as %s', $style) : '';
+        $asPart = $style !== null ? sprintf(' as %s', static::keyword($style, 'summary style')) : '';
 
         return static::capture(<<<APPLESCRIPT
             return summarize text "$escaped"$asPart
@@ -1176,7 +1185,7 @@ class DEVONthink
         $refs = '{'.implode(', ', array_map(fn (string $uuid) => sprintf('(%s)', static::recordRef($uuid)), $uuids)).'}';
         $typeValue = $type->value;
         $in = $groupUuid !== null ? sprintf(' in (%s)', static::recordRef($groupUuid)) : '';
-        $asPart = $style !== null ? sprintf(' as %s', $style) : '';
+        $asPart = $style !== null ? sprintf(' as %s', static::keyword($style, 'summary style')) : '';
 
         return static::capture(<<<APPLESCRIPT
             set theRecord to summarize contents of records $refs to $typeValue$asPart$in
@@ -1502,7 +1511,7 @@ class DEVONthink
             $parts[] = sprintf('record (%s)', static::recordRef($uuid));
         }
         if ($trigger !== null) {
-            $parts[] = sprintf('trigger %s', $trigger);
+            $parts[] = sprintf('trigger %s', static::keyword($trigger, 'trigger'));
         }
         $params = $parts !== [] ? ' '.implode(' ', $parts) : '';
 
@@ -1579,12 +1588,13 @@ class DEVONthink
 
     public static function make(string $type, array $properties = [], ?string $groupUuid = null): ?string
     {
+        $type = static::keyword($type, 'class name');
         $at = $groupUuid !== null ? sprintf(' at (%s)', static::recordRef($groupUuid)) : '';
         $propsPart = '';
         if ($properties !== []) {
             $parts = [];
             foreach ($properties as $key => $value) {
-                $key = static::escape($key);
+                $key = static::keyword((string) $key, 'property name');
                 if (is_bool($value)) {
                     $parts[] = sprintf('%s:%s', $key, $value ? 'true' : 'false');
                 } elseif (is_int($value) || is_float($value)) {

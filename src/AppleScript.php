@@ -3,6 +3,7 @@
 namespace Pulli\Pullbox;
 
 use Illuminate\Support\Collection;
+use InvalidArgumentException;
 use Pulli\Pullbox\Enums\PlaylistExportFormat;
 
 class AppleScript
@@ -89,6 +90,42 @@ class AppleScript
         );
     }
 
+    /**
+     * Checks a value that is written into a script as a bare AppleScript keyword (not as a quoted
+     * string), such as `fuzzy`, `PDF document` or `on demand`. Only letters, digits and single
+     * spaces pass, so the value cannot add statements to the script.
+     *
+     * @throws InvalidArgumentException
+     */
+    public static function keyword(string $value, string $what = 'keyword'): string
+    {
+        if (preg_match('/\A[A-Za-z][A-Za-z0-9]*(?: [A-Za-z0-9]+)*\z/', $value) !== 1) {
+            throw new InvalidArgumentException(sprintf(
+                'Invalid AppleScript %s [%s]: only letters, digits and single spaces are allowed.',
+                $what,
+                $value,
+            ));
+        }
+
+        return $value;
+    }
+
+    /**
+     * Checks the icon of a dialog: `stop`, `note`, `caution` or their numbers 0, 1 and 2.
+     *
+     * @throws InvalidArgumentException
+     */
+    public static function dialogIcon(int|string $icon): string
+    {
+        $icon = strtolower(trim((string) $icon));
+
+        if (! in_array($icon, ['stop', 'note', 'caution', '0', '1', '2'], true)) {
+            throw new InvalidArgumentException(sprintf('Invalid dialog icon [%s]: use stop, note, caution or 0 to 2.', $icon));
+        }
+
+        return $icon;
+    }
+
     public static function intro(): string
     {
         return <<<'APPLESCRIPT'
@@ -148,7 +185,7 @@ class AppleScript
 
         $icon = $opts->get('icon');
         if ($icon !== null) {
-            $parts[] = sprintf('with icon %s', $icon);
+            $parts[] = sprintf('with icon %s', static::dialogIcon($icon));
         }
 
         $givingUpAfter = $opts->get('givingUpAfter');

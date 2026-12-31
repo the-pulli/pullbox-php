@@ -253,3 +253,29 @@ it('escapes special characters in AppleScript strings', function () {
     expect(AppleScript::escapeString('no special chars'))
         ->toBe('no special chars');
 });
+
+it('refuses a dialog icon that is not a known icon', function (string $icon) {
+    AppleScript::displayDialog('Message', 'Title', ['icon' => $icon]);
+})->with([
+    "caution\ndo shell script \"id\"",
+    'caution) & (do shell script "id"',
+    'alias "Macintosh HD:x.icns"',
+    '',
+])->throws(InvalidArgumentException::class);
+
+it('accepts the dialog icons by name and number', function (int|string $icon, string $expected) {
+    expect(AppleScript::displayDialog('Message', 'Title', ['icon' => $icon]))->toContain("with icon $expected)");
+})->with([
+    ['stop', 'stop'],
+    ['note', 'note'],
+    ['caution', 'caution'],
+    ['Caution', 'caution'],
+    [1, '1'],
+]);
+
+it('checks bare keywords', function () {
+    expect(AppleScript::keyword('on demand'))->toBe('on demand')
+        ->and(fn () => AppleScript::keyword("all\ndo shell script \"id\""))->toThrow(InvalidArgumentException::class)
+        ->and(fn () => AppleScript::keyword('two  spaces'))->toThrow(InvalidArgumentException::class)
+        ->and(fn () => AppleScript::keyword('trailing '))->toThrow(InvalidArgumentException::class);
+});

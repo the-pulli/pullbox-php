@@ -82,7 +82,7 @@ $result = Dialog::display('Closing soon...', 'Notice', [
 - `cancelButton` — Button name or 1-indexed position for the cancel button
 - `answer` — `true` for empty text field, or a string to pre-fill (default: `false`)
 - `hiddenAnswer` — `true` to mask input like a password field
-- `icon` — Dialog icon: `'stop'`, `'caution'`, or `'note'`
+- `icon` — Dialog icon: `'stop'`, `'caution'`, or `'note'` (or their numbers `0`, `2`, `1`); anything else throws an `InvalidArgumentException`
 - `givingUpAfter` — Auto-dismiss the dialog after N seconds
 
 ### Notification
@@ -236,6 +236,8 @@ $response = DEVONthink::getChatResponseForMessage('Summarize this', engine: 'ope
 $transcript = DEVONthink::transcribe($audioUuid, language: 'en');
 $summaryUuid = DEVONthink::summarizeAnnotationsOf($uuids, SummaryType::Markdown);
 ```
+
+**Keywords:** string arguments are escaped and sent as quoted AppleScript strings. A few values are written into the script as bare AppleScript keywords: the keys of the property arrays of `createRecordWith()` and `make()`, `$comparison` of `search()`, `$toType` of `convert()`, `$style` of `summarizeText()` and `summarizeContentsOf()`, `$trigger` of `performSmartRule()` and `$type` of `make()`. These may hold letters, digits and single spaces only (`'PDF document'`, `'on demand'`, `'MIME type'`); any other value throws an `InvalidArgumentException` before a script runs. `AppleScript::keyword()` does the check.
 
 #### Record CRUD
 
